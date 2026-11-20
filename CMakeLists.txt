@@ -80,6 +80,8 @@ if(OPENXR)
 		src/vr/fliptarget.cpp
 		src/vr/openxr.cpp
 	)
+else()
+	set(vr src/vr/stub.cpp)
 endif()
 
 
