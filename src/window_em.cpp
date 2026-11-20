@@ -122,22 +122,30 @@ EM_BOOL EMWindow::keyCallback(int type, const EmscriptenKeyboardEvent* e, void*)
 }
 
 EM_BOOL EMWindow::mouseCallback(int type, const EmscriptenMouseEvent* e, void*) {
+	Point pos(e->targetX, e->targetY);
+
+	// Mouse position seems to need the device pixel ratio, but only in fullscreen mode
+	EmscriptenFullscreenChangeEvent state;
+	emscripten_get_fullscreen_status(&state);
+	if(state.isFullscreen) {
+		float ratio = emscripten_get_device_pixel_ratio();
+		pos.x *= ratio;
+		pos.y *= ratio;
+	}
+
 	switch(type) {
 	case EMSCRIPTEN_EVENT_MOUSEDOWN:
-		Game::input()->setButton(e->button+1, 1, Point(e->targetX, e->targetY));
+		Game::input()->setButton(e->button+1, 1, pos);
 		break;
 	case EMSCRIPTEN_EVENT_MOUSEUP:
-		Game::input()->setButton(e->button+1, 0, Point(e->targetX, e->targetY));
+		Game::input()->setButton(e->button+1, 0, pos);
 		break;
 	case EMSCRIPTEN_EVENT_MOUSEMOVE:
-		s_mousePos.x = e->targetX;
-		s_mousePos.y = e->targetY;
+		s_mousePos = pos;
 		Game::input()->m_mouseDelta.x += (int)e->movementX;
 		Game::input()->m_mouseDelta.y -= (int)e->movementY;
 		break;
 	}
-
-//	printf("Mouse %d %ld %ld %hu\n", type, e->canvasX, e->canvasY, e->buttons);
 	return 0;
 }
 EM_BOOL EMWindow::wheelCallback(int type, const EmscriptenWheelEvent* e, void*) {
