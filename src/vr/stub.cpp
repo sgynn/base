@@ -3,6 +3,7 @@
 #include <base/vrcomponent.h>
 #include <base/game.h>
 #include <base/input.h>
+#include <cstdio>
 
 VRComponent* VRComponent::create(const char* name, base::Scene*, const base::CompositorGraph*) { return nullptr; }
 VRComponent::VRComponent(const char* name, base::Scene*, const base::CompositorGraph*) : GameStateComponent(-10,10,PERSISTENT) {

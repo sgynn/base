@@ -78,7 +78,7 @@ int base::intersectRayPlane(const vec3& p, const vec3& d,  const vec3& normal, f
 int base::intersectRaySphere(const vec3& p, const vec3& d, const vec3& centre, float radius, vec3& out) {
 	float t;
 	int r = intersectRaySphere(p,d, centre,radius, t);
-	out = p +d*t;
+	if(r) out = p + d * t;
 	return r;
 }
 int base::intersectRaySphere(const vec3& p, const vec3& d, const vec3& centre, float radius, float& t) {

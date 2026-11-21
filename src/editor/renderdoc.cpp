@@ -15,8 +15,8 @@
 #endif
 
 #include <assert.h>
-#include "/opt/renderdoc_1.39/include/renderdoc_app.h"
-#define APIPATH "/opt/renderdoc_1.39/"
+#include "/opt/renderdoc_1.47/include/renderdoc_app.h"
+#define APIPATH "/opt/renderdoc_1.47/"
 
 static RENDERDOC_API_1_6_0 *api = NULL;
 static int state = 0;

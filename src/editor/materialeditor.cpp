@@ -167,7 +167,7 @@ void MaterialEditor::addTexture(Widget* w, Pass* pass, const char* key, const ch
 	Widget* entry = getEditor()->getGUI()->createWidget("textureslot");
 	entry->getTemplateWidget<Textbox>("name")->setText(key);
 	entry->getTemplateWidget<Textbox>("tex")->setText(value);
-	entry->getTemplateWidget<Button>("del")->eventPressed.bind([pass](Button* b) {
+	entry->getTemplateWidget<Button>("del")->eventPressed.bind([](Button* b) {
 		Widget* list = b->getParent()->getParent();
 		b->getParent()->removeFromParent();
 		delete b->getParent();
@@ -182,7 +182,7 @@ void MaterialEditor::addVariable(Widget* w, Pass* pass, const char* name, const 
 	entry->getTemplateWidget<Textbox>("name")->setText(name);
 	entry->getTemplateWidget<Combobox>("value")->setText(value);
 	entry->getTemplateWidget<Combobox>("value")->shareList(m_autoVarList);
-	entry->getTemplateWidget<Button>("del")->eventPressed.bind([pass](Button* b) {
+	entry->getTemplateWidget<Button>("del")->eventPressed.bind([](Button* b) {
 		Widget* list = b->getParent()->getParent();
 		b->getParent()->removeFromParent();
 		delete b->getParent();
