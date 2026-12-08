@@ -217,6 +217,11 @@ class Ray {
 	inline vec3 func(const vec3& v, T p) { return vec3(func(v.x, p), func(v.y, p), func(v.z, p)); } \
 	inline vec4 func(const vec4& v, T p) { return vec4(func(v.x, p), func(v.y, p), func(v.z, p), func(v.w, p)); } \
 
+#define ImplementFuncOpPair(func) \
+	inline vec2 func(const vec2& a, const vec2& b) { return vec2(func(a.x, b.x), func(a.y, b.y)); } \
+	inline vec3 func(const vec3& a, const vec3& b) { return vec3(func(a.x, b.x), func(a.y, b.y), func(a.z, b.z)); } \
+	inline vec4 func(const vec4& a, const vec4& b) { return vec4(func(a.x, b.x), func(a.y, b.y), func(a.z, b.z), func(a.w, b.w)); } \
+
 #define ImplementCommon(name, func, const) \
 	inline float vec2::name() const { func; } \
 	inline float vec3::name() const { func; } \
@@ -304,6 +309,10 @@ ImplementFuncOp(fabs);
 ImplementFuncOp(ceil);
 ImplementFuncOp(floor);
 ImplementFuncOpT(pow, float);
+ImplementFuncOpT(fmin, float);
+ImplementFuncOpT(fmax, float);
+ImplementFuncOpPair(fmin);
+ImplementFuncOpPair(fmax);
 
 ImplementCommonExt(lerp, return a*(1-t) + b*t );
 ImplementCommonExt(step, float d=a.distance(b); return d<=t? b: a + (b-a) * (t / d) );
