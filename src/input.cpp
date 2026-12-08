@@ -1,7 +1,6 @@
 #include "base/input.h"
 #include <cstring> 
 
-#include "base/game.h" //Game included to get window position for mouse data
 #include "base/window.h"
 #include "base/inifile.h"
 
@@ -12,10 +11,9 @@ using namespace base;
 int   Input::s_map[256];
 char Input::s_ascii[2][128]; 
 
-Input::Input() : mouse(m_mouseState) {
+Input::Input(Window* w) : mouse(m_mouseState), m_window(w) {
 	clear();
 	createMap();
-
 	Point mousePos = queryMouse();
 	m_mouseState.x = mousePos.x;
 	m_mouseState.y = mousePos.y;
@@ -46,13 +44,14 @@ void Input::update() {
 }
 
 Point Input::queryMouse() { 
-	Point p = Game::window()->queryMouse();
-	p.y = Game::window()->getSize().y - p.y;
+	if(!m_window) return Point(0,0);
+	Point p = m_window->queryMouse();
+	p.y = m_window->getSize().y - p.y;
 	return p;
 }
 void Input::warpMouse(int x, int y) {
 	m_mouseDelta += queryMouse() - m_mouseState;
-	if(Game::window()->warpMouse(x, Game::window()->getSize().y - y)) {
+	if(m_window->warpMouse(x, m_window->getSize().y - y)) {
 		m_mouseState.x = x;
 		m_mouseState.y = y;
 	}
@@ -238,6 +237,10 @@ void Input::clear() {
 
 // ====================================================== //
 
+inline uint8 translateHatValue(const Point& pad) {
+	return (pad.x&0xf) | (pad.y&0xf) << 4;
+}
+
 uint Input::getAction(const char* name) {
 	uint key = m_names.get(name, m_names.size());
 	if(key==m_names.size()) m_names[name] = key;
@@ -263,6 +266,11 @@ void Input::bind(uint action, MouseButton button) {
 void Input::bindJoystick(uint action, uint js, uint button) {
 	while(m_binding.size() <= action) m_binding.push_back(std::vector<Binding>());
 	m_binding[action].push_back(Binding{BindingType::ControllerButton, (uint8)button, (uint8)js});
+}
+
+void Input::bindJoystick(uint action, uint js, const Point& hat) {
+	while(m_binding.size() <= action) m_binding.push_back(std::vector<Binding>());
+	m_binding[action].push_back(Binding{BindingType::ControllerHat, translateHatValue(hat), (uint8)js});
 }
 
 void Input::bindJoystick(uint action, uint js, uint axis, float threshold) {
@@ -322,6 +330,7 @@ bool Input::check(uint action) const {
 		case BindingType::MouseButton:      if((mouse.button&b.button) && checkKeyModifier(b.mask, m_keyMask)) return true; break;
 		case BindingType::ControllerButton: if(joystick(b.mask).button(b.button)) return true; break;
 		case BindingType::ControllerAxis:   if(checkJoystickThreshold(m_axisBinding[b.button])) return true; break;
+		case BindingType::ControllerHat:	if(b.button == translateHatValue(joystick(b.mask).hat())) return true;
 		}
 	}
 	return false;
@@ -335,6 +344,7 @@ bool Input::pressed(uint action) const {
 		case BindingType::MouseButton:      if((mouse.pressed&b.button) && checkKeyModifier(b.mask, m_keyMask)) return true; break;
 		case BindingType::ControllerButton: if(joystick(b.mask).pressed(b.button)) return true; break;
 		case BindingType::ControllerAxis:   if(!m_axisBinding[b.button].last && checkJoystickThreshold(m_axisBinding[b.button])) return true; break;
+		case BindingType::ControllerHat:	if(b.button == translateHatValue(joystick(b.mask).hat()) && joystick(b.mask).hat() != joystick(b.mask).lastHat()) return true; break;
 		}
 	}
 	return false;
@@ -348,6 +358,7 @@ bool Input::released(uint action) const {
 		case BindingType::MouseButton:      if(mouse.released & b.button) return true; break;
 		case BindingType::ControllerButton: if(joystick(b.mask).released(b.button)) return true; break;
 		case BindingType::ControllerAxis:   if(m_axisBinding[b.button].last && !checkJoystickThreshold(m_axisBinding[b.button])) return true; break;
+		case BindingType::ControllerHat:	if(b.button == translateHatValue(joystick(b.mask).lastHat()) && joystick(b.mask).hat() != joystick(b.mask).lastHat()) return true; break;
 		}
 	}
 	return false;

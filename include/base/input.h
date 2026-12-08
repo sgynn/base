@@ -183,6 +183,7 @@ namespace base {
 		float axis(uint) const;						/// Get normalised axis value
 		int   axisRaw(uint) const;					/// Get raw axis value
 		const Point& hat() const;					/// Get POV hat state
+		const Point& lastHat() const;				/// Get POV hat state from the previous frame
 		void  setDeadzone(float);					/// Set axis deadzone
 		void  getCalibration(uint, int*) const;		/// Get axis calibration
 		void  setCalibration(uint, const int*);		/// Set axis calibration
@@ -205,13 +206,15 @@ namespace base {
 		int*   m_axis;
 		int    m_buttons;
 		int    m_changed;
-		Point  m_hat;
+		Point  m_hat, m_lastHat;
 		private: // internal stuff - mostly for linux
 		int    m_file;
 		uint8* m_keyMap;
 		uint8* m_absMap;
 		bool   m_created;
 	};
+
+	class Window;
 
 	// Global input class -------------------------------------------------------------
 	class Input {
@@ -220,7 +223,7 @@ namespace base {
 		friend class X11Window;
 		friend class Win32Window;
 		public:
-		Input();
+		Input(Window* w=nullptr);
 		~Input();
 
 		/** Get the state of a key */
@@ -261,6 +264,7 @@ namespace base {
 		void bind(uint action, float value, KeyCode keycode);
 		void bindJoystick(uint action, uint joystick, uint button);
 		void bindJoystick(uint action, uint joystick, uint axis, float threshold);
+		void bindJoystick(uint action, uint joystick, const Point& hat);
 		void bindJoystickValue(uint action, uint joystick, uint axis, float multiplier=1);
 		void bindButtonValue(uint action, uint joystick, uint button, float value);
 		void bindMouseValue(uint action, uint axis, float multiplier=1);
@@ -299,6 +303,7 @@ namespace base {
 		//Mouse stuff 
 		Mouse m_mouseState;
 		Point m_mouseDelta;
+		Window* m_window;
 
 		// Joysticks
 		std::vector<Joystick*> m_joysticks;
@@ -313,7 +318,7 @@ namespace base {
 
 		// Input binding
 		HashMap<uint> m_names;
-		enum class BindingType : uint8 { Key, MouseButton, ControllerButton, ControllerAxis };
+		enum class BindingType : uint8 { Key, MouseButton, ControllerButton, ControllerAxis, ControllerHat };
 		struct Binding { BindingType type; uint8 button; uint8 mask; };
 		struct ValueBinding { uint8 type; uint8 js; uint16 index; float multiplier; };
 		std::vector< std::vector<Binding> > m_binding;

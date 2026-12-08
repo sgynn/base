@@ -63,7 +63,7 @@ Game::Game( int width, int height, int bpp, bool fullscreen, uint fsaa) : m_stat
 
 	m_state = new GameStateManager();
 
-	s_input = new Input();
+	s_input = new Input(s_window);
 
 	//Target fps
 	m_targetFPS = 0;

@@ -36,6 +36,9 @@ int Joystick::axisRaw(uint i) const {
 const Point& Joystick::hat() const {
 	return m_hat;
 }
+const Point& Joystick::lastHat() const {
+	return m_lastHat;
+}
 
 void Joystick::setDeadzone(float dead) {
 	m_dead = dead;
@@ -196,6 +199,7 @@ bool Joystick::update() {
 	uint code;
 	input_event events[32];
 	int lastb = m_buttons;
+	m_lastHat = m_hat;
 	while((len = read(m_file, events, sizeof(events)))>0) {
 		if(!m_created) continue;
 		len /= sizeof(input_event);
@@ -295,6 +299,7 @@ bool Joystick::update() {
 		m_changed = m_buttons ^ info.dwButtons;
 		m_buttons = info.dwButtons;
 	}
+	m_lastHat = m_hat;
 	if(info.dwPOV > 36000) m_hat.x = m_hat.y = 0;
 	else {
 		int p = info.dwPOV;
