@@ -32,6 +32,7 @@ class Object {
 	virtual void trigger(Instance*, Particle&) const {}
 	int getDataIndex() const { return m_index; }
 	System* getSystem() { return m_system; }
+	const System* getSystem() const { return m_system; }
 	static inline float random() { return (float)rand()/(float)RAND_MAX; }
 	protected:
 	private:
@@ -106,7 +107,7 @@ class RenderData : public Object {
 	friend class Instance;
 	void setCount(Instance*, size_t count, int threadCount) const;
 	void updateT(int threadIndex, int threadCount, Instance*, int emitterIndex, const Matrix& view) const;
-	virtual void setParticleVertices(void* output, const Particle& particle, const Matrix& view) const = 0;
+	virtual void setParticleVertices(void* output, const Particle& particle, const Matrix& view, const Matrix& base) const = 0;
 
 	protected:
 	base::VertexAttributes m_attributes;
@@ -205,6 +206,8 @@ class System : public Object {
 	void update();
 	void setPoolSize(int);
 	int  getPoolSize() const { return m_poolSize; }
+	bool isRelative() const { return m_relative; }
+	void setRelativeMode(bool rel) { m_relative=rel; }
 
 	void addEmitter(Emitter*);
 	void removeEmitter(Emitter*);
@@ -219,6 +222,7 @@ class System : public Object {
 	std::vector<RenderData*> m_renderers;	// All Render data
 
 	size_t m_poolSize;
+	bool m_relative = false;
 };
 
 // Instance of a particle system

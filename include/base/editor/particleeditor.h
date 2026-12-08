@@ -79,6 +79,7 @@ class ParticleEditor {
 	ParticleNode* createGraphNode(NodeType type, const char* className, particle::Object* data);
 	void selectNode(gui::Button*);
 	template<class T> void createPropertiesPanel(const char* typeName, T* item);
+	void createSystemPropertiesPanel(particle::System* sys);
 	void propertyModeChanged(gui::Button*);
 	void showGradientEditor(editor::GradientBox* target);
 	void applyGradient();

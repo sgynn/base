@@ -105,26 +105,13 @@ void Emitter::update(Instance* instance, float time) const {
 	if(currentRate<=0) return;
 	int num = data.accumulator * currentRate;
 	data.accumulator -= num/currentRate;
-	vec3 pos = vec3(&instance->getTransform()[12]);
-	Quaternion rot(instance->getTransform());
+	vec3 pos = getSystem()->isRelative()? vec3() : vec3(&instance->getTransform()[12]);
+	Quaternion rot = getSystem()->isRelative()? Quaternion() : Quaternion(instance->getTransform());
 	for(int i=0; i<num; ++i) {
 		//float start = instance->m_time - i/currentRate;
 		float timeOffset = -i/currentRate;
 		for(int j=0; j<spawnCount; ++j) {
 			spawnParticle(instance, pos, rot, instance->getVelocity(), instance->m_time, timeOffset);
-			/*
-			Particle& n = instance->allocate(this);
-			n.position = vec3(&instance->getTransform()[12]);
-			n.orientation.fromMatrix(instance->getTransform());
-			n.velocity = instance->getVelocity();
-			n.scale = vec3(scale.getValue(instance->m_time));
-			n.spawnTime = start;
-			n.dieTime = n.spawnTime + life.getValue(instance->m_time);
-			n.colour = 0xffffff;
-			n.affectorMask = m_initialAffectorMask;
-			spawnParticle(n, instance->getTransform(), instance->m_time);
-			for(Event* event: m_events[(int)Event::Type::SPAWN]) fireEvent(instance, event, n);
-			*/
 		}
 	}
 }
@@ -160,7 +147,8 @@ Particle& Emitter::spawnParticle(Instance* instance, const vec3& pos, const Quat
 	n.mass = mass.getValue(key);
 	n.colour = colour.getValue(key);
 	n.affectorMask = m_initialAffectorMask;
-	spawnParticle(n, instance->getTransform(), key);
+	static const Matrix identity;
+	spawnParticle(n, getSystem()->isRelative()? identity: instance->getTransform(), key);
 	for(Event* event: m_events[(int)Event::Type::SPAWN]) fireEvent(instance, event, n);
 	return n;
 }
@@ -280,9 +268,11 @@ void RenderData::updateT(int threadIndex, int threadCount, Instance* instance, i
 	}
 	size_t step = m_attributes.getStride() * m_verticesPerParticle * threadCount;
 	char* ptr = (char*)data.head[threadIndex];
+	static const Matrix identity;
+	const Matrix& base = getSystem()->isRelative()? instance->getTransform(): identity;
 	for(size_t i=threadIndex; i<indices.size(); i+=threadCount) {
 		assert((size_t)ptr - (size_t)data.data < data.capacity);
-		setParticleVertices(ptr, instance->m_pool[indices[i]], view);
+		setParticleVertices(ptr, instance->m_pool[indices[i]], view, base);
 		ptr += step;
 	}
 	data.head[threadIndex] = ptr;
@@ -386,9 +376,11 @@ void Instance::initialise() {
 void Instance::trigger() {
 	if(!m_enabled) return;
 	Particle n;
-	n.position = vec3(&getTransform()[12]);
-	n.orientation.fromMatrix(getTransform());
-	n.velocity = getVelocity();
+	if(!getSystem()->isRelative()) {
+		n.position =  vec3(&getTransform()[12]);
+		n.orientation.fromMatrix(getTransform());
+		n.velocity = getVelocity();
+	}
 	n.spawnTime = getTime();
 	for(EmitterInstance& e: m_emitters) {
 		if(!e.emitter->eventOnly) e.emitter->trigger(this, n);

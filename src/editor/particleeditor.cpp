@@ -651,6 +651,7 @@ void ParticleEditor::linked(const nodegraph::Link& link) {
 					emitter->eventOnly = true;
 					m_system->addEmitter(emitter);
 					added = true;
+					notifyChange();
 				}
 			}
 		}
@@ -852,6 +853,45 @@ void refreshMaterial(particle::Manager* m, particle::RenderData* item) {
 	}
 }
 
+inline Widget* createRow(Widget* panel, const char* caption) {
+	Layout* rowLayout = panel->getWidgetCount()? panel->getWidget(panel->getWidgetCount()-1)->getLayout(): nullptr;
+	if(!rowLayout) rowLayout = new HorizontalLayout();
+	Widget* row = new Widget();
+	row->setAnchor("lr");
+	row->setAutosize(true);
+	row->setLayout(rowLayout);
+	panel->add(row);
+
+	Label* label = row->createChild<Label>("label");
+	label->setCaption(caption);
+	label->setAutosize(true);
+	return row;
+}
+
+void ParticleEditor::createSystemPropertiesPanel(particle::System* sys) {
+	Widget* panel = m_panel->getWidget("properties");
+	panel->deleteChildWidgets();
+	panel->pauseLayout();
+
+	Label* label = panel->createChild<Label>("label");
+	label->setCaption("System");
+	label->setColour(0xffff00);
+	label->setFontSize(18);
+	label->setAutosize(true);
+
+	// Relative
+	Widget* row = createRow(panel, "Relative");
+	Checkbox* check = row->createChild<Checkbox>("checkbox");
+	check->setChecked(sys->isRelative());
+	check->eventChanged.bind([this, sys](Button* b) {
+		sys->setRelativeMode(b->isSelected());
+		reinitialise();
+		notifyChange();
+	});
+
+	panel->resumeLayout();
+}
+
 template<class T>
 void ParticleEditor::createPropertiesPanel(const char* typeName, T* item) {
 	particle::Definition<T>* def = particle::getDefinitionMap<T>().get(typeName, nullptr);
@@ -866,7 +906,6 @@ void ParticleEditor::createPropertiesPanel(const char* typeName, T* item) {
 	label->setAutosize(true);
 	
 	int split = 0;
-	HorizontalLayout* rowLayout = 0;
 	std::list<particle::Definition<T>*> hierachy;
 	while(def) {
 		hierachy.push_front(def);
@@ -879,17 +918,7 @@ void ParticleEditor::createPropertiesPanel(const char* typeName, T* item) {
 			script::Variable var = i.get(item);
 			static const char* types[] = { "Value", "Int", "Float", "Bool", "Vector", "String", "Enum", "Gradient" };
 			printf("%s %s : %s\n", types[(int)i.type], i.key.toString().str(), var.toString(2).str());
-
-			if(!rowLayout) rowLayout = new HorizontalLayout();
-			Widget* row = new Widget();
-			row->setAnchor("lr");
-			row->setAutosize(true);
-			row->setLayout(rowLayout);
-			panel->add(row);
-
-			Label* label = row->createChild<Label>("label");
-			label->setCaption(i.key.toString());
-			label->setAutosize(true);
+			Widget* row = createRow(panel, i.key.toString());
 
 			auto createSpinbox = [row](float value) {
 				SpinboxFloat* w = row->createChild<SpinboxFloat>("spinboxf");
@@ -1102,7 +1131,7 @@ void ParticleEditor::selectNode(Button* b) {
 	case AffectorNode: createPropertiesPanel(name, (particle::Affector*)data); break;
 	case RenderDataNode: createPropertiesPanel(name, (particle::RenderData*)data); break;
 	case EventNode: createPropertiesPanel(name, (particle::Event*)data); break;
-	case SystemNode: break;
+	case SystemNode: createSystemPropertiesPanel(m_system); break;
 	}
 	
 	m_gradientEditor->setVisible(false);
@@ -1160,7 +1189,7 @@ template<class T>
 void saveObject(FILE* fp, const char* key, const T* data, const ObjectReferenceMap& ref, int indent) {
 	static const char* tabs = "\t\t\t\t\t";
 	auto it = ref.find(data);
-	if(it!=ref.end()) fprintf(fp, "%.*s%s = objects[%d]\n", indent, tabs, key, it->second);
+	if(it!=ref.end() && indent>1) fprintf(fp, "%.*s%s = objects[%d]\n", indent, tabs, key, it->second);
 	else {
 		fprintf(fp, "%.*s%s = {\n", indent, tabs, key);
 		saveReferences(fp, data, ref, indent+1);
@@ -1194,6 +1223,7 @@ bool ParticleEditor::save(particle::System* system, const char* filename) {
 
 	fprintf(fp, "system = {\n");
 	fprintf(fp, "\tpool = %d\n", system->getPoolSize());
+	if(system->isRelative()) fprintf(fp, "\trelative = true\n");
 
 	// Add multi-referenced objects first - Order matters - need dependency tracking
 	int refIndex = 0;

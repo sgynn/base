@@ -54,6 +54,7 @@ class ParticleSystemLoader {
 		if(!data.get("emitters")) return nullptr;
 		particle::System* system = new particle::System();
 		if(data.contains("pool")) system->setPoolSize(data.get("pool"));
+		system->setRelativeMode(data.get("relative"));
 		for(const Variable& ev: data.get("emitters")) {
 			if(Emitter* e = loadObject<Emitter>(ev, EMITTER, s_emitterFactory)) {
 				system->addEmitter(e);
