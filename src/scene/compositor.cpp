@@ -394,8 +394,8 @@ Compositor::~Compositor() {
 		if(i.name!=i.buffer) free(i.buffer);
 	}
 	for(Buffer* b: m_buffers) {
-		delete [] b->depth.input;
-		for(BufferAttachment& a: b->colour) delete [] a.input;
+		free(b->depth.input);
+		for(BufferAttachment& a: b->colour) free(a.input);
 		delete b;
 	}
 	for(Pass& p : m_passes) {

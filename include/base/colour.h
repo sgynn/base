@@ -66,6 +66,9 @@ inline Colour operator*(const Colour& a, const Colour& b) { return Colour(a.r*b.
 inline Colour lerp(const Colour& a, const Colour& b, float t) { 
 	return Colour(a.r+(b.r-a.r)*t, a.g+(b.g-a.g)*t, a.b+(b.b-a.b)*t, a.a+(b.a-a.a)*t);
 }
+inline Colour lerp(const Colour& a, const Colour& b, double t) { 
+	return Colour(a.r+(b.r-a.r)*t, a.g+(b.g-a.g)*t, a.b+(b.b-a.b)*t, a.a+(b.a-a.a)*t);
+}
 
 // HSV conversion
 
