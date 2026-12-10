@@ -190,7 +190,7 @@ class Ray {
 #define ImplementMutateOpF(op) \
 	inline vec2& vec2::operator op(float v) { x op v; y op v; return *this; } \
 	inline vec3& vec3::operator op(float v) { x op v; y op v; z op v; return *this; } \
-	inline vec4& vec4::operator op(float v) { x op v; y op v; z op v; w op w; return *this; } \
+	inline vec4& vec4::operator op(float v) { x op v; y op v; z op v; w op v; return *this; } \
 
 #define ImplementReturnOp(op) \
 	inline vec2 vec2::operator op(const vec2& v) const { return vec2(x op v.x, y op v.y); } \
